@@ -47,6 +47,8 @@ if __name__ == '__main__':
 		for j in THRUST_DIRECTION_GRID:
 			for k in THRUST_DIRECTION_GRID:
 				thrust_direction1 = np.array([i,j,k])
+				if not np.any(thrust_direction1): #no direction to thrust in
+					continue
 				thrust_direction1 = thrust_direction1/sum(abs(thrust_direction1)) #normalise direction
 				thrust_direction1 = thrust_direction1 * S1_THRUST
 

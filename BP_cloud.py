@@ -25,10 +25,10 @@ THRUST_DIRECTION_GRID = np.linspace(-1,1,10) #increments to apply thrust vector 
 INCLINATION = 70 #inclination of the cluster
 INITIAL_MASS = 50
 FINAL_MASS = 3.5
-MASS_BURN_RATE = (INITIAL_MASS-FINAL_MASS)/BURN_TIME #kg/s 2.1 for 45s burn at 250s isp
+MASS_BURN_RATE = (FINAL_MASS-INITIAL_MASS)/BURN_TIME #kg/s, negative: mass leaves the vehicle
 
 SSBM_INTERVAL = 14 #interval between missile launches for an SSBM. from op Behemoth
-THRUST = MASS_BURN_RATE * 9.81 *ISP
+THRUST = abs(MASS_BURN_RATE) * 9.81 *ISP
 
 _start_coes = [ earth[ 'radius' ] + PEBBLES_ALTITUDE, 0.00, 0.0, 0.0, 0.0, 0.0 ] #TLE
 _final_bp_states = []
@@ -39,6 +39,8 @@ if __name__ == '__main__':
 		for j in THRUST_DIRECTION_GRID:
 			for k in THRUST_DIRECTION_GRID:
 				thrust_direction = np.array([i,j,k])
+				if not np.any(thrust_direction): #no direction to thrust in
+					continue
 				thrust_direction = thrust_direction/sum(abs(thrust_direction)) #normalise direction
 				thrust_direction = thrust_direction * THRUST
 				sc   = SC(

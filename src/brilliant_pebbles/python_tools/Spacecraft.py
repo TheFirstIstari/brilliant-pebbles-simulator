@@ -52,7 +52,7 @@ def null_config():
 
 class Spacecraft:
 	# furnsh()/str2et() repeat the same work for every propagation, so
-	# remember them per process. shortcut: single date0/et0 assumed.
+	# remember them per process. keyed by kernel path / date string.
 	_furnished_kernels = set()
 	_et_cache = {}
 
@@ -62,6 +62,7 @@ class Spacecraft:
 			self.config[ key ] = config[ key ]
 
 		if self.config['disable_deorbit']:
+			self.config['cb'] = dict(self.config['cb']) #don't rewrite the shared body
 			self.config['cb']['deorbit_altitude'] = 0
 
 		self.orbit_perts = self.config[ 'orbit_perts' ]
@@ -111,7 +112,7 @@ class Spacecraft:
 		self.check_enter_SOI.__func__.direction = -1
 
 		self.check_min_alt.__func__.terminal = True
-		self.stop_condition_functions        = [ self.check_min_alt ]
+		self.stop_condition_functions        = [ ]
 
 		if 'min_alt' not in self.config[ 'stop_conditions' ].keys():
 			self.config[ 'stop_conditions' ][ 'min_alt' ] =\
@@ -210,7 +211,7 @@ class Spacecraft:
 		r         = np.array( [ rx, ry, rz ] )
 		mass_dot  = config['mass_burn_rate']
 		state_dot = np.zeros( 7 )
-		et       += self.et0
+		#et already counts from the epoch: solve_ivp is given (et0, et0 + tspan)
 
 		a = -r * cb_mu / nt.norm( r ) ** 3
 
@@ -219,7 +220,7 @@ class Spacecraft:
 
 		#add thrust
 		#an absolute hack. applies thrust in x,y,z frame. But what do youknow? At the point we apply it that correcponds to the crafts principal axes!
-		if config['thrust'] >0:
+		if config['thrust'] >0 and (et - self.et0) <= config['thrust_duration']:
 			#a += config['thrust_direction']*nt.normed([ vx, vy, vz ])*config['thrust']/mass/1000
 			a += config['thrust_direction']/mass/1000
 			
