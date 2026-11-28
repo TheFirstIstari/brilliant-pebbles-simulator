@@ -30,21 +30,21 @@ MASS_BURN_RATE = (INITIAL_MASS-FINAL_MASS)/BURN_TIME #kg/s 2.1 for 45s burn at 2
 SSBM_INTERVAL = 14 #interval between missile launches for an SSBM. from op Behemoth
 THRUST = MASS_BURN_RATE * 9.81 *ISP
 
-final_bp_states = np.empty(shape=(1,3))
+_start_coes = [ earth[ 'radius' ] + PEBBLES_ALTITUDE, 0.00, 0.0, 0.0, 0.0, 0.0 ] #TLE
+_final_bp_states = []
 
 if __name__ == '__main__':
-    
+
 	for i in THRUST_DIRECTION_GRID:
 		for j in THRUST_DIRECTION_GRID:
 			for k in THRUST_DIRECTION_GRID:
-				start_coes = [ earth[ 'radius' ] + PEBBLES_ALTITUDE, 0.00, 0.0, 0.0, 0.0, 0.0 ] #TLE
 				thrust_direction = np.array([i,j,k])
 				thrust_direction = thrust_direction/sum(abs(thrust_direction)) #normalise direction
 				thrust_direction = thrust_direction * THRUST
 				sc   = SC(
 						{
-						'coes'       : start_coes,
-						'tspan'      : BURN_TIME, 
+						'coes'       : _start_coes,
+						'tspan'      : BURN_TIME,
 						'dt'         : 1,
 						'orbit_perts': { 'J2': True },
 						'thrust': THRUST,
@@ -54,27 +54,27 @@ if __name__ == '__main__':
 						'mass0': INITIAL_MASS
 						} )
 				#sc.plot_3d()
-			
+
 
 				post_burn_state = sc.states[-1][0:6].tolist() #dont care about mass anymore
 				#post_burn_coes = oc.state2coes(post_burn_state)
 				sc2 = SC(
 						{
 						'orbit_state': post_burn_state,
-						'tspan'      : INTERCEPT_TIME - BURN_TIME, 
+						'tspan'      : INTERCEPT_TIME - BURN_TIME,
 						'dt'         : 1,
 						'orbit_perts': { 'J2': True }
 						} )
 				#sc2.plot_3d()
-				final_bp_states = np.append(final_bp_states,[sc2.states[-1][0:3]], axis=0)
-    
-	final_bp_states = final_bp_states[1:]
+				_final_bp_states.append(sc2.states[-1][0:3])
+
+	final_bp_states = np.array(_final_bp_states)
 	pt.plot_point_cloud(final_bp_states, args={'azimuth'    : 0, 'elevation':30})
- 
+
 	intercept_envelope = bpt.get_intercept_radius(final_bp_states, INTERCEPT_ALTITUDE)
-	pt.plot_circle_3d(intercept_envelope['center'], 
+	pt.plot_circle_3d(intercept_envelope['center'],
                    intercept_envelope['normal'],
                    intercept_envelope['radius'],
                    num_points=36)
- 
+
 	cluster_requirements = bpt.get_cluster_requirements(intercept_envelope['radius'], INCLINATION, SSBM_INTERVAL)
